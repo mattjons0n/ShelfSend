@@ -1,4 +1,5 @@
 import type { CatalogBrowserSnapshot, CatalogKindleInventoryItem } from "./catalog-browser";
+import { isKindleReadableBookFilename } from "./kindle/inventory";
 import { libraryIcon } from "./library-icons";
 import { formatCatalogBytes } from "./library-prototype";
 import { normalizeLibraryCardSize } from "./library-display-preferences";
@@ -19,6 +20,12 @@ function itemTitle(item: CatalogKindleInventoryItem): string {
 function itemAuthors(item: CatalogKindleInventoryItem): string {
   return item.authors?.map((author) => author.trim()).filter(Boolean).join(", ")
     || item.author?.trim() || "Author unavailable";
+}
+
+// Browsing also includes personal documents and audiobooks that the metadata reader does not parse.
+function isKnownDocument(item: CatalogKindleInventoryItem): boolean {
+  return item.match === "confirmed" || isKindleReadableBookFilename(item.filename)
+    || /\.(?:azw4|pdf|txt|epub|html?|rtf|docx?|cb[rz]|aa|aaxc?)$/iu.test(item.filename);
 }
 
 function itemFormat(item: CatalogKindleInventoryItem): string {
@@ -72,7 +79,11 @@ export function renderKindleLibraryView(state: AppState, snapshot: CatalogBrowse
     : connected ? "Waiting for Kindle contents" : "Kindle not connected";
   const query = snapshot.kindleInventoryQuery ?? "";
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const items = inventory?.items ?? [];
+  const allFiles = inventory?.items ?? [];
+  const documents = allFiles.filter(isKnownDocument);
+  const otherCount = allFiles.length - documents.length;
+  const showOtherFiles = snapshot.kindleShowOtherFiles === true;
+  const items = showOtherFiles ? allFiles : documents;
   const matchingItems = items.filter((item) => !normalizedQuery || [item.title, item.author,
     ...(item.authors ?? []), item.filename, item.format, item.path]
     .filter(Boolean).join(" ").toLocaleLowerCase().includes(normalizedQuery));
@@ -104,14 +115,17 @@ export function renderKindleLibraryView(state: AppState, snapshot: CatalogBrowse
     : normalizedQuery && items.length > 0 ? "Try another title, author, or filename. This search only checks your Kindle."
     : lastSeen ? "Reconnect your Kindle to read its current contents."
     : failed || loading || partial ? "A complete Kindle check is needed before this list can be confirmed."
+    : otherCount > 0 ? "Select Show other files to inspect the remaining filenames."
     : "The completed check found no supported book or document files on this Kindle.";
+  const showAll = showOtherFiles && otherCount > 0;
+  const noun = showAll ? (items.length === 1 ? "file" : "files") : (items.length === 1 ? "book or document" : "books and documents");
   const summary = normalizedQuery
     ? `${matchingItems.length.toLocaleString()} of ${items.length.toLocaleString()} files match your search`
-    : `${items.length.toLocaleString()} ${items.length === 1 ? "book or document" : "books and documents"}${lastSeen || failed || loading ? " in the last available list" : partial ? " found so far" : ""}`;
+    : `${items.length.toLocaleString()} ${noun}${lastSeen || failed || loading ? " in the last available list" : partial ? " found so far" : ""}`;
   return `<section class="kindle-library-view" data-layout="${layout}" data-density="${density}" aria-labelledby="kindle-library-heading">
     <header class="kindle-library-heading"><div><span class="library-eyebrow">Device library</span><h1 id="kindle-library-heading">On Device</h1><p>Books and documents on your Kindle, including those outside your libraries.</p></div><div class="kindle-library-actions"><span class="kindle-library-status" data-state="${status}" role="status">${statusLabel}</span>${disconnectButton}</div></header>
     ${notices.map((notice) => `<p class="kindle-library-notice" role="status">${escapeHtml(notice)}</p>`).join("")}
-    <div class="kindle-library-toolbar"><label class="kindle-library-search"><span class="sr-only">Search Kindle contents</span>${libraryIcon("search")}<input id="kindle-inventory-search" data-ui-action="search-kindle-inventory" type="search" value="${escapeHtml(query)}" placeholder="Search Kindle by title, author, or filename…" autocomplete="off" /></label>${renderLibraryLayoutControls(snapshot)}</div>
+    <div class="kindle-library-toolbar"><label class="kindle-library-search"><span class="sr-only">Search Kindle contents</span>${libraryIcon("search")}<input id="kindle-inventory-search" data-ui-action="search-kindle-inventory" type="search" value="${escapeHtml(query)}" placeholder="Search Kindle by title, author, or filename…" autocomplete="off" /></label>${otherCount > 0 ? `<label><input id="kindle-show-other-files" type="checkbox"${showOtherFiles ? " checked" : ""}> Show other files (${otherCount.toLocaleString()})</label>` : ""}${renderLibraryLayoutControls(snapshot)}</div>
     ${inventory ? `<div class="kindle-library-summary"><span>${escapeHtml(summary)}</span><span>${escapeHtml(scannedTime(inventory.scannedAt))}</span></div>` : ""}
     ${shown.length ? `<ul class="kindle-library-list library-book-grid" data-layout="${layout}" style="--library-card-min-width: ${normalizeLibraryCardSize(snapshot.cardSize)}px">${shown.map(renderItem).join("")}</ul>` : `<div class="kindle-library-empty"><span aria-hidden="true">${libraryIcon("device")}</span><h2>${emptyTitle}</h2><p>${emptyMessage}</p></div>`}
     ${matchingItems.length > PAGE_SIZE ? `<nav class="kindle-library-pagination" aria-label="Kindle content pages"><button type="button" data-ui-action="kindle-page" data-page-offset="${Math.max(0, offset - PAGE_SIZE)}"${offset === 0 ? " disabled" : ""}>Previous</button><span>${(offset + 1).toLocaleString()}–${Math.min(offset + PAGE_SIZE, matchingItems.length).toLocaleString()} of ${matchingItems.length.toLocaleString()}</span><button type="button" data-ui-action="kindle-page" data-page-offset="${Math.min(maxOffset, offset + PAGE_SIZE)}"${offset === maxOffset ? " disabled" : ""}>Next</button></nav>` : ""}

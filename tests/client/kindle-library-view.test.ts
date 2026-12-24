@@ -204,7 +204,7 @@ describe("standalone Kindle library", () => {
 
   it("escapes device fields and search input without creating markup or actions", () => {
     const payload = '<img src=x onerror="alert(1)">';
-    const root = render({ kindleInventory: inventory([{ ...BOOK, id: payload, title: payload, author: payload, filename: payload, path: payload, format: payload }]) });
+    const root = render({ kindleShowOtherFiles: true, kindleInventory: inventory([{ ...BOOK, id: payload, title: payload, author: payload, filename: payload, path: payload, format: payload }]) });
     expect(root.querySelector("img")).toBeNull();
     expect(root.querySelector("[onerror]")).toBeNull();
     expect(root.querySelector("h2")?.textContent).toBe(payload);

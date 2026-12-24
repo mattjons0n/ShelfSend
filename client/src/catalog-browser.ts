@@ -155,6 +155,7 @@ export interface CatalogBrowserSnapshot {
   readonly kindleInventoryOffset: number;
   /** Device-only search; never sent to the catalog or scoped to a library. */
   readonly kindleInventoryQuery?: string;
+  readonly kindleShowOtherFiles?: boolean;
   readonly layout: LibraryLayout;
   readonly density?: LibraryDensity;
   readonly cardSize?: number;
@@ -2354,6 +2355,12 @@ export class CatalogBrowser {
   goToKindleInventoryPage(offset: number): void {
     if (this.#kindleActionBusy()) return;
     this.#snapshot = { ...this.#snapshot, kindleInventoryOffset: Math.max(0, offset) };
+    this.#render("device");
+  }
+
+  setKindleShowOtherFiles(show: boolean): void {
+    if (this.#kindleActionBusy()) return;
+    this.#snapshot = { ...this.#snapshot, kindleShowOtherFiles: show, kindleInventoryOffset: 0 };
     this.#render("device");
   }
 
