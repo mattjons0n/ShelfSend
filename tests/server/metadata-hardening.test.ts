@@ -200,6 +200,24 @@ describe("metadata ingestion hardening", () => {
     );
   });
 
+  it("reads the AZW3 full name relative to record zero without EXTH", () => {
+    const fixture = makeKindleBookFixture({ mobiTitle: "Café on the Moon" });
+    const metadata = extractAzw3Metadata(Buffer.from(fixture), "fallback");
+    expect(metadata.title).toBe("Café on the Moon");
+    expect(metadata.authors).toEqual([]);
+  });
+
+  it("prefers the EXTH title and retains multiple authors when record zero flags EXTH", () => {
+    const fixture = makeKindleBookFixture({
+      mobiTitle: "Original title",
+      exthTitle: "Updated title",
+      authors: ["First Author", "Second Author"],
+    });
+    const metadata = extractAzw3Metadata(Buffer.from(fixture), "fallback");
+    expect(metadata.title).toBe("Updated title");
+    expect(metadata.authors).toEqual(["First Author", "Second Author"]);
+  });
+
   it("rejects legacy or non-readable BOOKMOBI containers before cataloging them as AZW3", () => {
     const fixture = makeKindleBookFixture({ exthTitle: "Readable KF8", authors: ["Author"] });
     expect(() => extractAzw3Metadata(Buffer.from(fixture), "fallback")).not.toThrow();
@@ -254,11 +272,6 @@ describe("metadata ingestion hardening", () => {
     const excessiveExth = fixture.slice();
     const excessiveExthView = new DataView(excessiveExth.buffer);
     const mobi = recordZero + 16;
-    excessiveExthView.setUint32(
-      mobi + 128,
-      excessiveExthView.getUint32(mobi + 128, false) | 0x40,
-      false,
-    );
     const exth = mobi + excessiveExthView.getUint32(mobi + 4, false);
     excessiveExthView.setUint32(exth + 8, 10_001, false);
     expect(() => extractAzw3Metadata(Buffer.from(excessiveExth), "fallback")).toThrow(
