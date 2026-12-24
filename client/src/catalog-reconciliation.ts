@@ -504,7 +504,10 @@ export async function reconcileCatalogIndexes(
     statusCountsByProfile.set(index.profileId, counts);
   }
 
-  const items: readonly CatalogKindleInventoryItem[] = files.map((object) => {
+  // Hide Kindle settings from the document list only. Keep the full set of
+  // objects for matching, recovery and collision checks, including unknown files.
+  const visibleFiles = files.filter((file) => file.metadataAdjusted || !/\.settings$/iu.test(file.filename));
+  const items: readonly CatalogKindleInventoryItem[] = visibleFiles.map((object) => {
     const association = associations.get(object.handle);
     return {
       // Handles are used only as connection-scoped presentation keys.

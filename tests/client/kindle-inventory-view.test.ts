@@ -106,6 +106,28 @@ afterEach(() => {
 });
 
 describe("standalone Kindle inventory navigation", () => {
+  it("browses known document types by default and can search other files on demand", async () => {
+    const { root, view } = await mount();
+    const filenames = ["Novel.KFX", "Clippings.txt", "Guide.PDF", "Draft.epub", "opaque123", "index.dat"];
+    const items = filenames.map((filename, i) => ({
+      ...ITEMS[2]!, id: String(i), filename, title: undefined, format: undefined,
+    }));
+    view.setCatalogKindleInventory(inventory(items));
+    await openInventory(root);
+    const rows = () => [...root.querySelectorAll(".kindle-library-item h2")].map(node => node.textContent);
+    const otherFiles = () => root.querySelector<HTMLInputElement>("#kindle-show-other-files")!;
+    expect(rows()).toEqual(filenames.slice(0, 4));
+    otherFiles().click();
+    expect(rows()).toEqual(filenames);
+    const search = root.querySelector<HTMLInputElement>("#kindle-inventory-search")!;
+    search.value = "opaque";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(rows()).toEqual(["opaque123"]);
+    otherFiles().click();
+    expect(rows()).toEqual([]);
+    expect(root.querySelector("#kindle-inventory-search")).toHaveProperty("value", "opaque");
+  });
+
   it.each([false, true])("keeps the guarded Disconnect control working after a device-page refresh: %s", async (refresh) => {
     const { root, view, callbacks } = await mount();
     await openInventory(root);

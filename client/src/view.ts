@@ -654,7 +654,7 @@ export class AppView {
       && !snapshot.sendBusy && !snapshot.bulkActionBusy
       && inventory?.completeness === "complete" && !inventory.truncated;
     this.#kindleCovers.update(inventory?.items ?? [], enabled,
-      JSON.stringify([snapshot.filters.view, snapshot.kindleInventoryQuery, snapshot.kindleInventoryOffset]));
+      JSON.stringify([snapshot.filters.view, snapshot.kindleInventoryQuery, snapshot.kindleInventoryOffset, snapshot.kindleShowOtherFiles]));
   }
 
   resetKindleCovers(): void {
@@ -1185,6 +1185,9 @@ export class AppView {
     scope.querySelectorAll<HTMLButtonElement>('button[data-ui-action="disconnect-catalog-device"]').forEach((button) => button.addEventListener("click", () => {
       void this.#catalog.requestDisconnect();
     }));
+    scope.querySelector<HTMLInputElement>("#kindle-show-other-files")?.addEventListener("change", (event) => {
+      this.#catalog.setKindleShowOtherFiles((event.currentTarget as HTMLInputElement).checked);
+    });
     scope.querySelector<HTMLInputElement>("#kindle-inventory-search")?.addEventListener("input", (event) => {
       this.#catalog.updateKindleInventoryQuery((event.currentTarget as HTMLInputElement).value);
     });
@@ -2165,6 +2168,9 @@ export class AppView {
       const replacement = this.#root.querySelector<HTMLElement>(".kindle-library-view");
       if (replacement) {
         this.#bindCatalogResultActions(replacement);
+        if (active?.id === "kindle-show-other-files") {
+          replacement.querySelector<HTMLInputElement>("#kindle-show-other-files")?.focus({ preventScroll: true });
+        }
         replacement.querySelectorAll<HTMLDetailsElement>(".kindle-library-file-details").forEach((details) => {
           const itemId = details.closest<HTMLElement>("[data-kindle-object-id]")?.dataset.kindleObjectId;
           if (itemId && openFileDetails.has(itemId)) details.open = true;

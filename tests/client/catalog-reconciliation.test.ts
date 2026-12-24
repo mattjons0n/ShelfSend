@@ -379,6 +379,28 @@ describe("catalog/Kindle reconciliation", () => {
     ]);
   });
 
+  it("hides Kindle settings from the document list while preserving unresolved books", async () => {
+    const source = await inventory("existing");
+    const filenames = ["a".repeat(32) + ".settings", "B.SETTINGS", "Notes.txt", "a".repeat(32), "Novel.settings.kfx"];
+    const extra = filenames.map((filename, i) => ({
+      ...source.objects[1]!, filename, relativePath: filename, handle: 20 + i,
+      title: undefined, authors: undefined, bookMetadataState: undefined,
+    }));
+    // An adjusted name is insufficient evidence to hide an object.
+    const adjusted = { ...extra[0]!, handle: 30, metadataAdjusted: true };
+    const objects = [...source.objects, ...extra, adjusted];
+    const snapshot = { ...source, objects, scannedObjectCount: objects.length };
+    const result = await reconcileCatalogIndexes([index("new")], snapshot, { deviceLabel: "Kindle" });
+
+    expect(result.inventory.items.map(item => item.filename)).toEqual([
+      ...source.objects.map(item => item.filename), ...filenames.slice(2), adjusted.filename,
+    ]);
+    expect(result.inventory.total).toBe(6);
+    expect(result.statuses.get("new")).toBe("unknown");
+    expect(snapshot.objects.map(object => object.handle)).toContain(20);
+    expect(snapshot.objects.map(object => object.handle)).toContain(21);
+  });
+
   it("never confirms a managed-looking token on a non-book Kindle object", async () => {
     const snapshot = await inventory("book-1");
     const nonBook: KindleInventorySnapshot = {
