@@ -3307,7 +3307,7 @@ function minimalAzw3(title: string, author: string): Buffer {
   recordZero.writeUInt32BE(2, 24);
   recordZero.writeUInt32BE(65001, 28);
   recordZero.writeUInt32BE(8, 36);
-  recordZero.writeUInt32BE(0x40, 16 + 128);
+  recordZero.writeUInt32BE(0x40, 0x80);
   const exth = 16 + 232;
   recordZero.write("EXTH", exth, "ascii");
   recordZero.writeUInt32BE(exthLength, exth + 4);

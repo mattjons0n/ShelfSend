@@ -220,8 +220,10 @@ export function extractAzw3Metadata(
   const exthStrings = (type: number): string[] =>
     (exth.get(type) ?? []).map((item) => decode(item)).filter(Boolean);
 
-  const fullNameOffset = readU32(recordZero, mobiStart + 84, "invalid_azw3");
-  const fullNameLength = readU32(recordZero, mobiStart + 88, "invalid_azw3");
+  // Full-name fields and EXTH flags are relative to PalmDOC record zero,
+  // not to the MOBI signature 16 bytes into that record.
+  const fullNameOffset = readU32(recordZero, 0x54, "invalid_azw3");
+  const fullNameLength = readU32(recordZero, 0x58, "invalid_azw3");
   const headerTitle =
     fullNameLength > 0 && fullNameLength <= limits.maxXmlBytes && fullNameOffset + fullNameLength <= recordZero.length
       ? decode(recordZero.subarray(fullNameOffset, fullNameOffset + fullNameLength))
@@ -765,7 +767,7 @@ function readBoundedRasterCover(
 
 function parseExth(recordZero: Buffer, mobiStart: number, mobiLength: number): Map<number, Buffer[]> {
   const result = new Map<number, Buffer[]>();
-  if (mobiStart + 132 > recordZero.length || !(recordZero.readUInt32BE(mobiStart + 128) & 0x40)) {
+  if (!(readU32(recordZero, 0x80, "invalid_azw3") & 0x40)) {
     return result;
   }
   const start = mobiStart + mobiLength;
