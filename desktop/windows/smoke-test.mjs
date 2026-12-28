@@ -62,11 +62,6 @@ async function enterAddress() {
     Start-Sleep -Milliseconds 500
     $shell.SendKeys("${address}")
     Start-Sleep -Milliseconds 500
-    Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-    [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size)
-    $m.Save("${join(localAppData, "shot.jpg").replaceAll("\\", "\\\\")}", [System.Drawing.Imaging.ImageFormat]::Jpeg)
     $shell.SendKeys("{ENTER}")`);
 }
 void enterAddress();
@@ -82,6 +77,5 @@ const result = await Promise.race([
 app.kill();
 
 console.log(`Answer: ${result}`);
-console.log("SHOT:" + ((await readFile(join(localAppData, "shot.jpg")).catch(() => Buffer.from(""))).toString("base64").match(/.{1,4000}/g) ?? []).join("\nSHOT:"));
 console.log(await readFile(join(localAppData, "ShelfSend", "shelfsend.log"), "utf8").catch(() => "(no log)"));
 process.exit(result.startsWith("no-kindle") ? 0 : 1);
