@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ShelfSend</title>
+<style>
+  :root { color-scheme: light dark; --accent: #087f5b; --problem: #b42318; }
+  @media (prefers-color-scheme: dark) { :root { --accent: #38b48a; --problem: #ff9a8d; } }
+  body { font: 16px/1.5 "Segoe UI", system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center; }
+  main { width: min(28rem, calc(100vw - 3rem)); }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 .5rem; }
+  p { margin: 0 0 1.5rem; }
+  label { display: block; font-weight: 600; margin-bottom: .375rem; }
+  input, button { font: inherit; border-radius: .375rem; box-sizing: border-box; }
+  input { width: 100%; padding: .5rem .75rem; border: 1px solid GrayText; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #problem { color: var(--problem); margin: .5rem 0 0; min-height: 1.5em; }
+  button { margin-top: .5rem; padding: .5rem 1.25rem; border: 0; background: #087f5b; color: #fff; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Where is your ShelfSend library?</h1>
+  <p>Enter the address you use to open ShelfSend in your browser. You only need to do this once.</p>
+  <form>
+    <label for="address">Server address</label>
+    <input id="address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://books.example.com" aria-describedby="problem" autofocus>
+    <p id="problem" role="alert"></p>
+    <button>Open library</button>
+  </form>
+</main>
+<script>
+  const address = document.getElementById("address");
+  const problem = document.getElementById("problem");
+  address.value = window.currentServer || "";
+  function showProblem(text) {
+    problem.textContent = text;
+    address.focus();
+  }
+  document.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    showProblem("");
+    window.ipc.postMessage(JSON.stringify({ address: address.value }));
+  });
+</script>
+</body>
+</html>

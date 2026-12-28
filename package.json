@@ -14,6 +14,7 @@
     "typecheck:client": "tsc --noEmit -p tsconfig.json",
     "build:server": "tsc -p tsconfig.server.json",
     "build:client": "vite build",
+    "build:windows-bridge": "vite build --config desktop/windows/vite.bridge.config.ts",
     "build": "npm run typecheck:client && npm run build:server && npm run build:client",
     "start": "node dist/server/main.js",
     "test": "vitest run",

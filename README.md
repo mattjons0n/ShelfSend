@@ -96,6 +96,9 @@ Choose your reader from **Connect eReader**. Connect one device at a time, using
 <a id="send-to-kindle"></a>
 ### Kindle
 
+> [!NOTE]
+> **On Windows,** Chrome and Edge can't open a Kindle that uses Windows' own file-transfer driver, and report "Access denied". Use the [ShelfSend app for Windows](desktop/windows/README.md) instead. It is new and not yet tested with a real Kindle.
+
 1. **Connect.** Plug the Kindle into your computer and choose **Connect eReader → Kindle** to open the browser's device chooser.
 2. **Check.** ShelfSend automatically runs an exact-byte write/read/delete self-test, reads the device inventory, and compares it with your selected library before enabling Send. The header shows indexing progress and how many books have been checked; the first connection can take longer.
 3. **Choose.** Send an eligible missing book, select multiple titles in list view, or review your **Send later** queue.
@@ -206,6 +209,7 @@ The server indexes and serves source files. The browser prepares derived copies 
 | [Device guide](docs/devices.md) | Shared workflow, supported readers, connection methods, formats, and device-specific limits |
 | [Technical guide](docs/technical-guide.md) | Catalog architecture, device workflows, safety, caching, and diagnostics |
 | [Kobo transfer guide](docs/kobo.md) | Browser requirements, supported formats, recovery, and physical acceptance status |
+| [Windows app](desktop/windows/README.md) | Sending to a Kindle from Windows, how the app works, and building it |
 | [Series discovery](docs/hardcover.md) | Hardcover setup, library comparison, and matching behavior |
 | [Docker deployment](deploy/docker/README.md) | Installation, private HTTPS, storage, backups, restore, and rollback |
 | [Server reference](server/README.md) | Catalog service configuration and environment variables |
