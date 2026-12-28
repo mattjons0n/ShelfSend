@@ -132,8 +132,11 @@ pub fn run() {
             }
             Event::UserEvent(UserEvent::Menu(id)) => match id.as_str() {
                 "reload" => {
-                    if let (Some(view), Some(origin)) = (&view, &origin) {
-                        let _ = view.load_url(origin);
+                    // Also the way back from the address form without changing it.
+                    if origin.is_some() {
+                        view = None;
+                        view = show(&window, origin.as_deref(), "");
+                        window.set_title(TITLE);
                     }
                 }
                 "server" => {

@@ -1,15 +1,17 @@
 /**
- * Starts the built app on Windows against a stand-in server and checks that a
- * page can reach Windows' device list through it. No Kindle is needed: the
- * expected answer on a machine without one is "no-kindle".
+ * Starts the built app on Windows as a new user would: types a stand-in
+ * server's address into the first form, then checks that the server's page can
+ * reach Windows' device list. No Kindle is needed: the expected answer on a
+ * machine without one is "no-kindle".
  *
  * Usage: node desktop/windows/smoke-test.mjs path\to\ShelfSend.exe
  */
-import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { spawn, spawnSync } from "node:child_process";
+import { mkdtemp, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const TIMEOUT_MS = 90_000;
 const executable = resolve(process.argv[2] ?? "");
@@ -36,19 +38,39 @@ const server = createServer(async (request, response) => {
   response.setHeader("Content-Security-Policy", "default-src 'self'");
   response.end(script ? CHECK : PAGE);
 });
-await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
+await new Promise((ready) => server.listen(0, "localhost", ready));
 
 const localAppData = await mkdtemp(join(tmpdir(), "shelfsend-smoke-"));
-await mkdir(join(localAppData, "ShelfSend"));
-await writeFile(
-  join(localAppData, "ShelfSend", "server.txt"),
-  `http://127.0.0.1:${server.address().port}`,
-);
-
 const app = spawn(executable, [], {
   env: { ...process.env, LOCALAPPDATA: localAppData },
   stdio: "inherit",
 });
+
+function powershell(script) {
+  const { stdout, stderr } = spawnSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" });
+  if (stderr) console.log(stderr);
+  return stdout.trim();
+}
+
+/** Types into whatever has focus, so this also checks that the form takes it. */
+async function enterAddress() {
+  await sleep(10_000);
+  const address = `localhost:${server.address().port}`;
+  powershell(`
+    $shell = New-Object -ComObject WScript.Shell
+    if (-not $shell.AppActivate(${app.pid})) { Write-Error "The app has no window" }
+    Start-Sleep -Milliseconds 500
+    $shell.SendKeys("${address}")
+    Start-Sleep -Milliseconds 500
+    Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size)
+    $m.Save("${join(localAppData, "shot.jpg").replaceAll("\\", "\\\\")}", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+    $shell.SendKeys("{ENTER}")`);
+}
+void enterAddress();
+
 const result = await Promise.race([
   answer,
   new Promise((stopped) => {
@@ -60,5 +82,6 @@ const result = await Promise.race([
 app.kill();
 
 console.log(`Answer: ${result}`);
+console.log("SHOT:" + ((await readFile(join(localAppData, "shot.jpg")).catch(() => Buffer.from(""))).toString("base64").match(/.{1,4000}/g) ?? []).join("\nSHOT:"));
 console.log(await readFile(join(localAppData, "ShelfSend", "shelfsend.log"), "utf8").catch(() => "(no log)"));
 process.exit(result.startsWith("no-kindle") ? 0 : 1);
