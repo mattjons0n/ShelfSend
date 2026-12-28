@@ -1,0 +1,50 @@
+name: Windows app
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - ".github/workflows/windows-app.yml"
+      - "client/src/mtp/**"
+      - "client/src/usb/**"
+      - "client/src/windows-app/**"
+      - "desktop/windows/**"
+      - "package-lock.json"
+      - "tests/usb/**"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Test the Kindle bridge
+        run: npx vitest run tests/usb
+      - run: npm run build:windows-bridge
+      - name: Test the app
+        working-directory: desktop/windows
+        run: cargo test --locked
+      - name: Build the app
+        working-directory: desktop/windows
+        env:
+          # Includes the C runtime, so ShelfSend.exe needs nothing beside it.
+          RUSTFLAGS: -Ctarget-feature=+crt-static
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Start the app and ask Windows for a Kindle
+        run: node desktop/windows/smoke-test.mjs desktop/windows/target/x86_64-pc-windows-msvc/release/ShelfSend.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShelfSend-Windows
+          path: desktop/windows/target/x86_64-pc-windows-msvc/release/ShelfSend.exe
+          if-no-files-found: error

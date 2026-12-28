@@ -23,6 +23,8 @@ Use desktop Chrome or Edge on a trusted HTTPS origin, or localhost. Plug the rea
 
 DRM-protected books are unsupported. Source downloads are bounded to 200 MiB. AZW3 HUFF/CDIC compression and embedding edited AZW3 metadata/covers are unsupported. Kobo does not currently receive KEPUB or AZW3 conversions.
 
+On Windows, Chrome and Edge can't open a Kindle that uses Windows' own file-transfer driver. The [ShelfSend app for Windows](../desktop/windows/README.md) shows the same library and reaches the Kindle through Windows instead. It has not been tested with a real Kindle yet.
+
 ## Shared workflow
 
 1. Select the library/profile you want to use.

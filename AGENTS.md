@@ -2,7 +2,7 @@
 
 ## Current objective
 
-Maintain and complete the private, self-hosted Kindle Bridge household ebook library. The implemented platform-agnostic Docker service monitors configured read-only directories mounted into the container, indexes metadata and covers, and serves catalog/source bytes to the browser. EPUB conversion remains browser-local through boko WASM, and Kindle transfer remains browser-local through WebUSB/MTP. Do not introduce Calibre, a cloud conversion service, cloud book storage, or platform-specific packaging unless the user explicitly changes the product requirements.
+Maintain and complete the private, self-hosted Kindle Bridge household ebook library. The implemented platform-agnostic Docker service monitors configured read-only directories mounted into the container, indexes metadata and covers, and serves catalog/source bytes to the browser. EPUB conversion remains browser-local through boko WASM, and Kindle transfer remains browser-local through WebUSB/MTP. Do not introduce Calibre, a cloud conversion service, cloud book storage, or platform-specific packaging unless the user explicitly changes the product requirements. The one exception so far is the Windows app in `desktop/windows`, which the user asked for.
 
 ## Verified baseline
 
@@ -24,6 +24,7 @@ Maintain and complete the private, self-hosted Kindle Bridge household ebook lib
 - Modern MTP Kindles may not expose `system/thumbnails`, so converted sideloads are prepared as Kindle personal documents (`PDOC`) in `client/src/api/azw3-sideload.ts`.
 - The PDOC preparation is an offset-preserving EXTH metadata edit from `EBOK` to `PDOC`. It also verifies embedded cover records before transfer.
 - PDOC files show their embedded cover in the Kindle library but are classified under Documents rather than Books.
+- On Windows, browsers cannot open a Kindle that uses the system MTP driver. `desktop/windows` shows the unchanged page in WebView2 and replaces `navigator.usb` with the bridge in `client/src/windows-app`, which answers MTP requests through Windows Portable Devices. Keep device safety rules in the shared client, not in the app, and change `host.ts` and `protocol.rs` together. The app is Windows only.
 - WebUSB access must remain user initiated. Never overwrite or broadly delete existing Kindle content.
 - **Update Kindle copy** is upload-first and applies only to one freshly revalidated stale KindleBridge-managed presentation of an edited EPUB: prepare, upload, verify, durably record, revalidate the exact old object, delete that handle, verify absence, then reconcile. Never fall back to delete-first when temporary capacity is insufficient; a possible/manual/fuzzy match is not replacement authority.
 - Preserve the collision-resistant filename, bounded recovery journal, exact-handle cleanup, descriptor-derived MTP interface selection, and clean USB/session shutdown behavior.
